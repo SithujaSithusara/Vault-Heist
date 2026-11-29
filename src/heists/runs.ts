@@ -1,7 +1,7 @@
 import 'server-only';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, count, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/src/db';
-import { appSessions, heistRuns, players, runTerminals } from '@/src/db/schema';
+import { appSessions, heistRuns, players, puzzleAssignments, puzzleSubmissions, runTerminals } from '@/src/db/schema';
 import { revokeSession } from '../auth/sessions';
 
 type RunOwner = {
@@ -9,7 +9,7 @@ type RunOwner = {
   sessionId: string;
 };
 
-const terminalSlots = [1, 2, 3] as const;
+export const terminalSlots = [1, 2, 3] as const;
 const openStatuses = ['preparing', 'active'] as const;
 
 export async function prepareHeist(owner: RunOwner) {
@@ -88,9 +88,19 @@ export async function prepareHeist(owner: RunOwner) {
 }
 
 export async function getPreparingHeist(owner: RunOwner, runId: string) {
-  const rows = await db.select({ slot: runTerminals.slot })
+  const rows = await db.select({
+      slot: runTerminals.slot,
+      status: runTerminals.status,
+      route: heistRuns.route,
+      ready: sql<boolean>`${runTerminals.status} = 'ready' AND ${puzzleAssignments.id} IS NOT NULL`,
+    })
     .from(heistRuns)
     .innerJoin(runTerminals, eq(runTerminals.runId, heistRuns.id))
+    .leftJoin(puzzleAssignments, and(
+      eq(puzzleAssignments.runId, runTerminals.runId),
+      eq(puzzleAssignments.slot, runTerminals.slot),
+      isNull(puzzleAssignments.retiredAt),
+    ))
     .where(and(
       eq(heistRuns.id, runId),
       eq(heistRuns.playerId, owner.playerId),
@@ -111,6 +121,51 @@ export async function cancelPreparation(owner: RunOwner, runId: string) {
       eq(heistRuns.sessionId, owner.sessionId),
       eq(heistRuns.status, 'preparing'),
     ));
+}
+
+export async function chooseMaintenanceRoute(owner: RunOwner, runId: string) {
+  return db.transaction(async (tx) => {
+    const [session] = await tx.select({
+      expiresAt: appSessions.expiresAt,
+      revokedAt: appSessions.revokedAt,
+    })
+      .from(appSessions)
+      .where(and(
+        eq(appSessions.id, owner.sessionId),
+        eq(appSessions.playerId, owner.playerId),
+      ))
+      .for('update');
+
+    const now = new Date();
+    if (!session || session.revokedAt || session.expiresAt <= now) return 'signed-out';
+
+    const ownedRun = and(
+      eq(heistRuns.id, runId),
+      eq(heistRuns.playerId, owner.playerId),
+      eq(heistRuns.sessionId, owner.sessionId),
+      inArray(heistRuns.status, openStatuses),
+    );
+    const [chosen] = await tx.update(heistRuns)
+      .set({ route: 'fallback', fallbackChosenAt: now })
+      .where(and(
+        ownedRun,
+        eq(heistRuns.route, 'standard'),
+        exists(tx.select({ slot: runTerminals.slot })
+          .from(runTerminals)
+          .where(and(
+            eq(runTerminals.runId, heistRuns.id),
+            eq(runTerminals.status, 'jammed'),
+          ))),
+      ))
+      .returning({ id: heistRuns.id });
+
+    if (chosen) return 'fallback';
+
+    const [existing] = await tx.select({ route: heistRuns.route })
+      .from(heistRuns)
+      .where(ownedRun);
+    return existing?.route === 'fallback' ? 'fallback' : 'unavailable';
+  });
 }
 
 export async function startHeist(owner: RunOwner, runId:string){
@@ -137,6 +192,20 @@ export async function startHeist(owner: RunOwner, runId:string){
         eq(heistRuns.sessionId, owner.sessionId),
         eq(heistRuns.status, 'preparing'),
         isNull(heistRuns.startedAt),
+        or(
+          eq(heistRuns.route, 'fallback'),
+          eq(sql<number>`(${tx.select({ total: count() })
+            .from(runTerminals)
+            .innerJoin(puzzleAssignments, and(
+              eq(puzzleAssignments.runId, runTerminals.runId),
+              eq(puzzleAssignments.slot, runTerminals.slot),
+              isNull(puzzleAssignments.retiredAt),
+            ))
+            .where(and(
+              eq(runTerminals.runId, heistRuns.id),
+              eq(runTerminals.status, 'ready'),
+            ))})`, terminalSlots.length),
+        ),
       ))
       .returning({ id: heistRuns.id });
 
@@ -155,16 +224,51 @@ export async function startHeist(owner: RunOwner, runId:string){
 }
 
 export async function getActiveHeist(owner: RunOwner, runId: string) {
-  const [run] = await db.select({ startedAt: heistRuns.startedAt })
+  const rows = await db.select({
+    startedAt: heistRuns.startedAt,
+    slot: runTerminals.slot,
+    terminalStatus: runTerminals.status,
+    route: heistRuns.route,
+    solvedDigit: runTerminals.solvedDigit,
+    cooldownUntil: runTerminals.cooldownUntil,
+    assignmentId: puzzleAssignments.id,
+    puzzleAlarmUntil: heistRuns.puzzleAlarmUntil,
+    wrongAnswers: sql<number>`(${db.select({ total: count() })
+      .from(puzzleSubmissions)
+      .innerJoin(puzzleAssignments, eq(puzzleSubmissions.assignmentId, puzzleAssignments.id))
+      .where(and(
+        eq(puzzleAssignments.runId, heistRuns.id),
+        eq(puzzleSubmissions.correct, false),
+      ))
+      })`.mapWith(Number),
+  })
     .from(heistRuns)
+    .innerJoin(runTerminals, eq(runTerminals.runId, heistRuns.id))
+    .leftJoin(puzzleAssignments, and(
+      eq(puzzleAssignments.runId, heistRuns.id),
+      eq(puzzleAssignments.slot, runTerminals.slot),
+      isNull(puzzleAssignments.retiredAt),
+    ))
     .where(and(
       eq(heistRuns.id, runId),
       eq(heistRuns.playerId, owner.playerId),
       eq(heistRuns.sessionId, owner.sessionId),
       eq(heistRuns.status, 'active'),
-    ));
+    ))
+    .orderBy(runTerminals.slot);
 
-  return run?.startedAt ? { startedAt: run.startedAt } : null;
+  const [run] = rows;
+  if (!run?.startedAt) return null;
+  return {
+    startedAt: run.startedAt,
+    route: run.route,
+    observedAtMs: Date.now(),
+    puzzleAlarmUntil: run.puzzleAlarmUntil,
+    wrongAnswers: run.wrongAnswers,
+    terminals: rows.map(({ slot, terminalStatus, solvedDigit, cooldownUntil, assignmentId }) => ({
+      slot, terminalStatus, solvedDigit, cooldownUntil, assignmentId,
+    })),
+  };
 }
 
 export async function abandonActiveHeist(owner: RunOwner, runId: string) {
