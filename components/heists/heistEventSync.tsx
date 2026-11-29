@@ -160,9 +160,12 @@ export function HeistEventSync({
       {status === 'saved' ? (
         <>
           Outcome saved.{' '}
-          <Link href="/lobby" className="cursor-pointer underline">
-            Return to lobby
-          </Link>
+        <Link
+            href={`/heists/results?run=${runId}`}
+            className="cursor-pointer underline"
+            >
+            View results
+        </Link>
         </>
       ) : ('Saving your outcome…')}
     </p>

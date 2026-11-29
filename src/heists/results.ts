@@ -157,3 +157,49 @@ export async function recordHeistEvent(
     return 'completed' as const;
   });
 }
+
+export async function getHeistResult(playerId: string, runId: string) {
+  const [run] = await db.select({
+      status: heistRuns.status,
+      route: heistRuns.route,
+      startedAt: heistRuns.startedAt,
+      endedAt: heistRuns.endedAt,
+      elapsedMs: heistResults.elapsedMs,
+      wrongAnswers: heistResults.wrongAnswers,
+      penaltyMs: heistResults.penaltyMs,
+      officialMs: heistResults.officialMs,
+    })
+    .from(heistRuns)
+    .leftJoin(
+      heistResults,
+      eq(heistResults.runId, heistRuns.id),
+    )
+    .where(and(eq(heistRuns.id, runId),eq(heistRuns.playerId, playerId)));
+
+  if (!run || !run.startedAt || !run.endedAt) {
+    return null;
+  }
+  if (run.status === 'captured') {
+    return {
+      status: 'captured' as const,
+      route: run.route,
+      elapsedMs: Math.max(
+        0,
+        run.endedAt.getTime() - run.startedAt.getTime(),
+      ),
+    };
+  }
+
+  if (run.status !== 'completed' || run.elapsedMs === null || run.wrongAnswers === null || run.penaltyMs === null || run.officialMs === null) {
+    return null;
+  }
+
+  return {
+    status: 'completed' as const,
+    route: run.route,
+    elapsedMs: run.elapsedMs,
+    wrongAnswers: run.wrongAnswers,
+    penaltyMs: run.penaltyMs,
+    officialMs: run.officialMs,
+  };
+}

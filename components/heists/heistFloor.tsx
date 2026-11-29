@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { height, terminals, width } from '@/src/game/floor';
-import { HeistEventSync } from '@/components/heists/heostEventSync';
+import { HeistEventSync } from '@/components/heists/heistEventSync';
 import { loadArt, renderRun } from '@/src/game/render';
 import {actionFor, advanceRun, createRun, distance, interact, movementKeys, visibilityFor, type Run} from '@/src/game/run';
 
