@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { height, terminals, width } from '@/src/game/floor';
+import { HeistEventSync } from '@/components/heists/heostEventSync';
 import { loadArt, renderRun } from '@/src/game/render';
 import {actionFor, advanceRun, createRun, distance, interact, movementKeys, visibilityFor, type Run} from '@/src/game/run';
 
@@ -38,6 +39,7 @@ function readFloor(run: Run) {
 }
 
 type HeistFloorProps = {
+  runId: string
   playPath: string;
   selectedSlot: number;
   solvedSlots: number[];
@@ -48,7 +50,7 @@ type HeistFloorProps = {
 };
 
 export function HeistFloor({
-  playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
+  runId, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
 }: HeistFloorProps) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -189,6 +191,14 @@ export function HeistFloor({
 
   return (
     <>
+      <HeistEventSync
+        key={runId}
+        runId={runId}
+        vaultOpen={display.vaultOpen}
+        hasFruit={display.hasFruit}
+        fallback={fallback}
+        outcome={display.outcome}
+      />
       <p className="mt-5 min-[760px]:pointer-fine:hidden">Play on a desktop with a keyboard.</p>
       <div className="mt-5 hidden min-[760px]:pointer-fine:block">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
