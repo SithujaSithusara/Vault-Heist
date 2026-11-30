@@ -1,5 +1,5 @@
 import { Lock, Volume2 } from 'lucide-react';
-
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 export function PortalHeader() {
@@ -17,7 +17,7 @@ export function PortalHeader() {
         className="flex flex-wrap items-center gap-5 text-sm font-extrabold text-heist-muted sm:ml-auto xl:gap-[60px]"
       >
         <button type="button" className="enabled:cursor-pointer disabled:cursor-not-allowed">HOW TO PLAY</button>
-        <button type="button" className="enabled:cursor-pointer disabled:cursor-not-allowed">LEADERBOARD</button>
+        <Link href="/lobby#leaderboard" className="cursor-pointer hover:text-heist-cream focus-visible:outline-2 focus-visible:outline-heist-mint">LEADERBOARD</Link>
         <Button
           type="button"
           aria-label="Sound"

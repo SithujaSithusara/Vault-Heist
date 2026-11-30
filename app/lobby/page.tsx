@@ -1,4 +1,7 @@
 import Image from 'next/image';
+import Link from 'next/link';
+import { getLobbyResults } from '@/src/heists/lobby';
+import { formatDuration } from '@/src/heists/formatDuration';
 import { redirect } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { PortalHeader } from '@/components/portal/portalHeader';
@@ -20,6 +23,7 @@ export default async function LobbyPage({ searchParams }: LobbyPageProps) {
   }
 
   const { heist } = await searchParams;
+  const { best, leaderboard, recentHeists } = await getLobbyResults(session.playerId);
 
   return (
     <div className="min-h-svh bg-heist-bg font-heist-body font-bold text-heist-cream">
@@ -99,7 +103,16 @@ export default async function LobbyPage({ searchParams }: LobbyPageProps) {
                     {session.displayName}
                   </h2>
                   <p className={`${label} mt-5 text-heist-muted`}>Your ranked best</p>
-                  <p className="mt-2 text-lg text-heist-yellow">No ranked time yet</p>
+                  {best ? (
+                    <>
+                      <p className="mt-2 font-heist-mono text-lg text-heist-yellow tabular-nums">
+                        {formatDuration(best.officialMs)}
+                      </p>
+                      <p className="mt-2 text-sm text-heist-muted">Rank #{best.rank}</p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-lg text-heist-yellow">No ranked time yet</p>
+                  )}
                 </div>
               </section>
 
@@ -110,10 +123,95 @@ export default async function LobbyPage({ searchParams }: LobbyPageProps) {
                 <h2 id="recent-heists" className="font-heist-display text-xl font-semibold uppercase">
                   Recent heists
                 </h2>
-                <p className="mt-6 text-heist-muted">No completed heists yet.</p>
+                {recentHeists.length === 0 ? (
+                  <p className="mt-6 text-heist-muted">No finished heists yet.</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-heist-edge">
+                    {recentHeists.map((heist) => {
+                      const elapsedMs = heist.startedAt && heist.endedAt
+                        ? Math.max(0, heist.endedAt.getTime() - heist.startedAt.getTime())
+                        : null;
+                      const displayedMs = heist.status === 'completed'
+                        ? heist.officialMs
+                        : elapsedMs;
+
+                      return (
+                        <li key={heist.runId}>
+                          <Link
+                            href={`/heists/results?run=${heist.runId}`}
+                            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg py-3 hover:bg-heist-bg focus-visible:outline-2 focus-visible:outline-heist-mint"
+                          >
+                            <span className="min-w-0">
+                              <span className="block">
+                                {heist.status === 'completed' ? 'Escaped' : 'Captured'}
+                              </span>
+                              <span className="mt-1 block text-xs text-heist-muted">
+                                {heist.route === 'fallback'
+                                  ? 'Maintenance · unranked'
+                                  : 'Standard route'}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-heist-mono text-sm tabular-nums">
+                              {displayedMs !== null ? formatDuration(displayedMs) : '—'}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </section>
             </div>
           </div>
+
+
+          <section
+            id="leaderboard"
+            aria-labelledby="leaderboard-title"
+            className={`${panel} mt-6 scroll-mt-6 p-5 sm:p-7`}
+          >
+            <h2 id="leaderboard-title" className="font-heist-display text-2xl font-semibold uppercase">
+              Leaderboard
+            </h2>
+            <p className="mt-2 text-sm text-heist-muted">
+              Top 10 players · best standard escape per player · penalties included.
+            </p>
+            {leaderboard.length === 0 ? (
+              <p className="mt-5 text-heist-muted">No ranked escapes yet.</p>
+            ) : (
+              <div className="mt-5 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">Fastest standard escapes by official time</caption>
+                  <thead className="border-b border-heist-edge text-heist-muted">
+                    <tr>
+                      <th scope="col" className="py-3 pr-4">Rank</th>
+                      <th scope="col" className="py-3 pr-4">Player</th>
+                      <th scope="col" className="py-3 text-right">Official time</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-heist-edge">
+                    {leaderboard.map((entry) => (
+                      <tr
+                        key={entry.playerId}
+                        className={entry.playerId === session.playerId ? 'bg-heist-bg text-heist-yellow' : ''}
+                      >
+                        <td className="py-3 pr-4 font-heist-mono">#{entry.rank}</td>
+                        <th scope="row" className="max-w-48 py-3 pr-4 wrap-anywhere">
+                          {entry.displayName}
+                          {entry.playerId === session.playerId && (
+                            <span className="ml-2 text-xs text-heist-muted">(you)</span>
+                          )}
+                        </th>
+                        <td className="py-3 text-right font-heist-mono whitespace-nowrap tabular-nums">
+                          {formatDuration(entry.officialMs)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-heist-muted xl:pr-12">
             <p>Signed in as {session.displayName}</p>

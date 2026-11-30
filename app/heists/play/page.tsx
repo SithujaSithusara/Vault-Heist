@@ -123,6 +123,7 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
         )}
         <HeistFloor
           key={run}
+          runId={run}
           playPath={playPath}
           selectedSlot={slot}
           solvedSlots={activeRun.terminals.filter((entry) => entry.solvedDigit !== null).map((entry) => entry.slot)}
