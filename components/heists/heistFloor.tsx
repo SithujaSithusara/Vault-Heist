@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { useHeistSession } from '@/components/heists/heistSession';
 import { height, terminals, width } from '@/src/game/floor';
 import { HeistEventSync } from '@/components/heists/heistEventSync';
 import { loadArt, renderRun } from '@/src/game/render';
@@ -58,7 +59,11 @@ export function HeistFloor({
   const run = useRef<Run | null>(null);
   const keys = useRef(new Set<string>());
   const [display, setDisplay] = useState(() => readFloor(createRun()));
-  const [terminal, setTerminal] = useState<number | null>(null);
+  const { simulationRef, terminal: openTerminal, setTerminal: setOpenTerminal } = useHeistSession();
+  const terminal = openTerminal?.runId === runId ? openTerminal.slot : null;
+  const setTerminal = useCallback((slot: number | null) => {
+    setOpenTerminal(slot === null ? null : { runId, slot });
+  }, [runId, setOpenTerminal]);
 
   function openNearbyObjective() {
     const current = run.current;
@@ -93,12 +98,22 @@ export function HeistFloor({
 
     const media = matchMedia(desktop);
     const art = loadArt();
-    const current = createRun();
+    if (!simulationRef.current || simulationRef.current.runId !== runId) {
+      simulationRef.current = {
+        runId,
+        run: createRun(),
+        lastTick: startedAtMs,
+      };
+    }
+
+    const saved = simulationRef.current;
+    const current = saved.run;
     run.current = current;
     let lastTick = Date.now();
     let frame = 0;
     let lastDisplay = '';
-    advanceRun(current, Math.max(0, (lastTick - startedAtMs) / 1000), stationary);
+    advanceRun(current, Math.max(0, (lastTick - saved.lastTick) / 1000), stationary);
+    saved.lastTick = lastTick;
 
     function clearInput() {
       keys.current.clear();
@@ -124,6 +139,7 @@ export function HeistFloor({
       const solved = syncServerState(current, lastTick);
       advanceRun(current, seconds, { x: Math.sign(x), y: Math.sign(y) });
       lastTick = now;
+      saved.lastTick = now;
 
       const next = readFloor(current);
       const signature = JSON.stringify(next);
@@ -169,7 +185,7 @@ export function HeistFloor({
       document.removeEventListener('visibilitychange', closeOnBlur);
       media.removeEventListener('change', closeOnBlur);
     };
-  }, [startedAtMs]);
+  }, [runId, simulationRef, startedAtMs, setTerminal]);
 
   useEffect(() => {
     const panel = dialog.current;
