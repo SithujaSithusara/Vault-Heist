@@ -134,8 +134,8 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
           startedAtMs={activeRun.startedAt.getTime()}
           puzzleAlarmUntilMs={activeRun.puzzleAlarmUntil?.getTime() ?? null}
         >
-          <section aria-labelledby="terminal-title" className="mt-6">
-            <h2 id="terminal-title" className="font-heist-display text-2xl font-semibold">
+          <section aria-labelledby="terminal-title" className="space-y-4">
+            <h2 id="terminal-title" className="font-heist-display text-[clamp(1.75rem,3vw,3.5rem)] leading-tight font-semibold">
               Terminal {slot}
             </h2>
             {solvedDigit !== null ? (
@@ -159,21 +159,22 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
                   width={600}
                   height={400}
                   unoptimized
-                  className="mt-3 h-auto max-w-full rounded-xl"
+                  className="mx-auto h-auto max-h-[34svh] w-full rounded-2xl border-2 border-heist-ink bg-[#fff4db] object-contain"
                 />
-                <form action={submitAnswer} className="mt-4">
+                <form key={requestId} action={submitAnswer} className="mt-4">
                   <label htmlFor="terminal-digit" className="block font-bold">
                     Missing digit
                   </label>
-                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <div className="mt-2 flex flex-col items-start gap-3">
                     <input
+                      autoFocus
                       id="terminal-digit"
                       name="digit"
                       inputMode="numeric"
                       pattern="[0-9]"
                       maxLength={1}
                       required
-                      className="h-11 w-16 rounded-lg border border-heist-edge bg-heist-bg text-center font-heist-mono focus-visible:outline-2 focus-visible:outline-heist-mint"
+                      className="h-12 w-24 rounded-lg border-2 border-heist-ink bg-[#fff4db] text-center font-heist-mono text-xl text-heist-ink focus-visible:outline-2 focus-visible:outline-heist-yellow"
                     />
                     <CheckDigitButton />
                   </div>

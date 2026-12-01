@@ -62,7 +62,7 @@ export function CheckDigitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending} className="h-11 enabled:cursor-pointer bg-heist-yellow font-bold text-heist-ink hover:bg-heist-yellow/90">
+    <Button type="submit" disabled={pending} className="min-h-11 cursor-default justify-start rounded-sm border-0 bg-transparent px-1 font-heist-display text-lg font-semibold text-[#f9e7bf] hover:bg-transparent focus-visible:text-heist-yellow focus-visible:ring-heist-yellow focus-visible:before:content-['▶']">
       {pending ? 'Checking…' : 'Check digit'}
     </Button>
   );
@@ -76,7 +76,7 @@ export function ReplacementButton({ initialCooldownMs, label }: { initialCooldow
   return (
     <div>
       {seconds > 0 && <p className="mb-3 text-heist-yellow">Terminal cooling down · {seconds}s</p>}
-      <Button type="submit" variant="outline" disabled={pending || seconds > 0} className="enabled:cursor-pointer">
+      <Button type="submit" variant="ghost" disabled={pending || seconds > 0} className="min-h-11 cursor-default justify-start rounded-sm border-0 bg-transparent px-1 font-heist-display text-lg font-semibold text-[#f9e7bf] hover:bg-transparent focus-visible:text-heist-yellow focus-visible:ring-heist-yellow focus-visible:before:content-['▶']">
         {pending ? 'Loading puzzle…' : label}
       </Button>
     </div>
