@@ -40,7 +40,8 @@ function readFloor(run: Run) {
 }
 
 type HeistFloorProps = {
-  runId: string
+  runId: string;
+  timer: ReactNode;
   playPath: string;
   selectedSlot: number;
   solvedSlots: number[];
@@ -51,7 +52,7 @@ type HeistFloorProps = {
 };
 
 export function HeistFloor({
-  runId, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
+  runId, timer, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
 }: HeistFloorProps) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -97,6 +98,7 @@ export function HeistFloor({
     if (!surface || !context) return;
 
     const media = matchMedia(desktop);
+    if (media.matches && document.activeElement === document.body) surface.focus({ preventScroll: true });
     const art = loadArt();
     if (!simulationRef.current || simulationRef.current.runId !== runId) {
       simulationRef.current = {
@@ -216,14 +218,12 @@ export function HeistFloor({
         outcome={display.outcome}
       />
       <p className="mt-5 min-[760px]:pointer-fine:hidden">Play on a desktop with a keyboard.</p>
-      <div className="mt-5 hidden min-[760px]:pointer-fine:block">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="font-bold">{objective}</p>
-          <p className={display.alarm ? 'text-heist-red' : 'text-heist-mint'}>
-            {display.alarm ? 'Alarm active' : display.visibility === 'exposed' ? 'Exposed'
-              : display.visibility === 'vent' ? 'Hidden in vent' : 'Hidden in shadow'}
-          </p>
-        </div>
+      <div className="hidden min-[760px]:pointer-fine:block">
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 font-heist-display text-lg font-semibold lg:text-2xl">
+          {timer}
+          <p>{fallback ? 'Maintenance' : `Terminals ${solvedSlots.length}/${terminals.length}`}</p>
+          <p><span aria-hidden="true" className="text-heist-yellow">▶ </span>{objective}</p>
+        </header>
         <canvas
           ref={canvas}
           width={width}
@@ -234,16 +234,12 @@ export function HeistFloor({
           className="block h-auto w-full rounded-xl border-2 border-heist-edge bg-heist-bg focus-visible:outline-2 focus-visible:outline-heist-mint"
         />
         <div className="mt-3 flex min-h-10 flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <p id="heist-controls">Focus the floor. WASD or arrow keys to move. E to interact.</p>
+          <p id="heist-controls">WASD / arrows · Move　 E · Interact</p>
+          <strong className={display.alarm ? 'text-heist-yellow' : 'text-heist-cream'}>{display.alarm ? 'Alarm active' : display.visibility === 'exposed' ? 'Exposed' : display.visibility === 'vent' ? 'Hidden in vent' : 'Hidden in shadow'}</strong>
           <label>Guard <progress className="w-16 accent-heist-red" value={display.guard} max={100} /></label>
           <label>Camera <progress className="w-16 accent-heist-yellow" value={display.camera} max={100} /></label>
           {prompt && !display.outcome && (
-            <Button type="button" variant="outline" className="cursor-pointer" onClick={() => {
-              canvas.current?.focus();
-              openNearbyObjective();
-            }}>
-              {prompt}
-            </Button>
+            <span className="font-bold text-heist-yellow"><kbd>E</kbd> · {prompt}</span>
           )}
         </div>
         {display.message && <p role="status" className="mt-2 text-heist-yellow">{display.message}</p>}

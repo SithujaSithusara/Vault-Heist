@@ -46,12 +46,12 @@ export function HeistTimer({ initialElapsedMs, penaltySeconds, alarmRemainingMs 
   const alarmSeconds = Math.max(0, Math.ceil((alarmRemainingMs - elapsedSinceMount) / 1000));
 
   return (
-    <div className="mt-4">
-      <p className="text-sm font-bold text-heist-muted">Elapsed time</p>
-      <p className="mt-1 font-heist-mono text-4xl font-medium text-heist-yellow tabular-nums">
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <p className="sr-only">Elapsed time</p>
+      <p className="font-heist-mono text-xl lg:text-3xl font-medium text-heist-yellow tabular-nums">
         {formatElapsed(elapsedMs)}
       </p>
-      <p className="mt-2 text-sm text-heist-muted">Penalty: +{penaltySeconds}s</p>
+      {penaltySeconds > 0 && <p className="text-sm text-heist-yellow">Penalty +{penaltySeconds}s</p>}
       {alarmSeconds > 0 && (
         <p className="mt-2 font-bold text-heist-red">Alarm active · {alarmSeconds}s</p>
       )}
