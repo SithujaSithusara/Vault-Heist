@@ -6,8 +6,6 @@ import { formatDuration } from '@/src/heists/formatDuration';
 import { redirect } from 'next/navigation';
 import { getCurrentSession } from '@/src/auth/sessions';
 
-const panel = 'rounded-3xl border-[3px] border-heist-ink bg-heist-panel';
-
 type LobbyPageProps = {
   searchParams: Promise<{ heist?: string | string[]; view?: string | string[] }>;
 };
@@ -105,59 +103,81 @@ export default async function LobbyPage({ searchParams }: LobbyPageProps) {
     const { recentHeists } = await getLobbyResults(session.playerId);
 
     return (
-      <main className="min-h-svh bg-heist-bg font-heist-body font-bold text-heist-cream">
-        <div className="mx-auto grid max-w-5xl gap-6 px-5 py-8 sm:px-8">
-          <Link
-            href="/lobby"
-            className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heist-yellow"
-          >
-            Back to lobby
-          </Link>
-          <section
-            aria-labelledby="recent-heists"
-            className={`${panel} min-h-[200px] p-5 xl:min-h-[296px]`}
-          >
-            <h2 id="recent-heists" className="font-heist-display text-xl font-semibold uppercase">
+      <main className="min-h-svh bg-[#405668] font-heist-body font-bold text-[#f9e7bf]">
+        <div className="mx-auto flex min-h-svh w-full max-w-[1440px] flex-col px-5 py-8 sm:px-10 lg:px-14">
+          <header>
+            <h1 className="font-heist-display text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold">
               Recent heists
-            </h2>
-            {recentHeists.length === 0 ? (
-              <p className="mt-6 text-heist-muted">No finished heists yet.</p>
-            ) : (
-              <ul className="mt-4 divide-y divide-heist-edge">
-                {recentHeists.map((heist) => {
-                  const elapsedMs = heist.startedAt && heist.endedAt
-                    ? Math.max(0, heist.endedAt.getTime() - heist.startedAt.getTime())
-                    : null;
-                  const displayedMs = heist.status === 'completed'
-                    ? heist.officialMs
-                    : elapsedMs;
+            </h1>
+            <Link
+              href="/lobby"
+              className="mt-3 inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heist-yellow"
+            >
+              <span aria-hidden="true" className="text-heist-yellow">◀</span>
+              Back to lobby
+            </Link>
+          </header>
 
-                  return (
-                    <li key={heist.runId}>
-                      <Link
-                        href={`/heists/results?run=${heist.runId}`}
-                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg py-3 hover:bg-heist-bg focus-visible:outline-2 focus-visible:outline-heist-mint"
-                      >
-                        <span className="min-w-0">
-                          <span className="block">
-                            {heist.status === 'completed' ? 'Escaped' : 'Captured'}
+          <div className="mt-6 grid gap-5 md:flex-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:content-center md:items-end">
+            <section
+              aria-label="Saved heist runs"
+              className="flex min-w-0 flex-col justify-center rounded-[2rem_2rem_1rem_1rem] border-[3px] border-heist-ink bg-[#f9e7bf] px-4 py-6 text-heist-ink shadow-[0_5px_0_#d9b884,0_8px_0_#101d2a] sm:px-8 md:min-h-[clamp(22rem,52svh,34rem)]"
+            >
+              {recentHeists.length === 0 ? (
+                <p className="py-10 text-center font-heist-display text-xl">No finished heists yet.</p>
+              ) : (
+                <ul className="divide-y divide-heist-ink/30">
+                  {recentHeists.map((run) => {
+                    const escaped = run.status === 'completed';
+                    const maintenance = run.route === 'fallback';
+                    const elapsedMs = run.startedAt && run.endedAt
+                      ? Math.max(0, run.endedAt.getTime() - run.startedAt.getTime())
+                      : null;
+                    const time = escaped ? run.officialMs : elapsedMs;
+
+                    return (
+                      <li key={run.runId}>
+                        <Link
+                          href={`/heists/results?run=${run.runId}`}
+                          className="group grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-sm px-1 py-3 hover:bg-heist-ink/5 focus-visible:outline-2 focus-visible:outline-heist-ink sm:px-3"
+                        >
+                          <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+                            <span aria-hidden="true" className="text-[#805317] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">▶</span>
+                            <span>
+                              <span className="block font-heist-display text-lg font-semibold sm:text-2xl">
+                                {escaped ? 'Escaped' : 'Captured'}
+                              </span>
+                              <span className="block text-sm">
+                                {maintenance ? 'Maintenance · unranked' : 'Standard route'}
+                              </span>
+                            </span>
                           </span>
-                          <span className="mt-1 block text-xs text-heist-muted">
-                            {heist.route === 'fallback'
-                              ? 'Maintenance · unranked'
-                              : 'Standard route'}
+                          <span className="font-heist-mono text-sm whitespace-nowrap tabular-nums sm:text-base">
+                            {time === null ? (
+                              <span aria-label="Time unavailable">—</span>
+                            ) : (
+                              <>
+                                <span className="sr-only">{escaped ? 'Official time ' : 'Elapsed time '}</span>
+                                {formatDuration(time)}
+                              </>
+                            )}
                           </span>
-                        </span>
-                        <span className="shrink-0 font-heist-mono text-sm tabular-nums">
-                          {displayedMs !== null ? formatDuration(displayedMs) : '—'}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+            <Image
+              src="/art/recent-heists-miko.png"
+              alt=""
+              width={1597}
+              height={985}
+              sizes="(min-width: 1440px) 520px, (min-width: 768px) 40vw, 280px"
+              className="mx-auto h-auto w-full max-w-[280px] md:max-w-none"
+            />
+          </div>
         </div>
       </main>
     );
