@@ -32,8 +32,29 @@ export default async function ResultsPage({
     notFound();
   }
 
-  const escaped = result.status === 'completed';
   const fallback = result.route === 'fallback';
+
+  if (result.status === 'captured') {
+    return (
+      <main className="relative isolate flex min-h-svh flex-col bg-[#405668] font-heist-body font-bold text-[#f9e7bf]">
+        <div aria-hidden="true" className="relative order-last mt-auto aspect-video w-full lg:absolute lg:inset-0 lg:-z-10 lg:aspect-auto">
+          <Image src="/art/capture-scene.webp" alt="" fill preload sizes="100vw" className="object-cover object-[25%_bottom]" />
+        </div>
+        <section aria-labelledby="capture-title" className="px-[3.25vw] pt-8 pb-10 lg:w-[48%] lg:pt-[11svh]">
+          <h1 id="capture-title" className="font-heist-display text-[clamp(3rem,6vw,6.5rem)] leading-none font-semibold">
+            Caught!
+          </h1>
+          <p className="mt-4 text-xl sm:text-[clamp(1.5rem,2.5vw,2.75rem)]">Spotted by the guard.</p>
+          <dl className="mt-6 flex flex-wrap items-baseline gap-x-4 text-lg sm:text-2xl">
+            <dt>Elapsed</dt>
+            <dd className="font-heist-mono tabular-nums">{formatDuration(result.elapsedMs)}</dd>
+          </dl>
+          {fallback && <p className="mt-2 text-sm">Maintenance route</p>}
+          <ResultReturn />
+        </section>
+      </main>
+    );
+  }
 
   if (result.status === 'completed' && result.route === 'standard') {
     return (
@@ -80,13 +101,11 @@ export default async function ResultsPage({
           id="result-title"
           className="mt-3 font-heist-display text-4xl font-semibold"
         >
-          {escaped ? 'Heist complete!' : 'Caught in the act'}
+          Heist complete!
         </h1>
 
         <p className="mt-3 text-heist-muted">
-          {escaped
-            ? 'You escaped with your fruit.'
-            : 'The guard caught you before you escaped.'}
+          You escaped with your fruit.
         </p>
 
         <p

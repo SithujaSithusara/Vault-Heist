@@ -100,7 +100,7 @@ export function HeistEventSync({
           }
 
           acknowledged.current.add(event);
-          if (event === 'extracted') {
+          if (event === 'extracted' || event === 'captured') {
             router.replace(`/heists/results?run=${runId}`);
           }
         }
