@@ -41,6 +41,7 @@ function readFloor(run: Run) {
 type HeistFloorProps = {
   runId: string;
   timer: ReactNode;
+  abandonControl: ReactNode;
   playPath: string;
   selectedSlot: number;
   solvedSlots: number[];
@@ -51,7 +52,7 @@ type HeistFloorProps = {
 };
 
 export function HeistFloor({
-  runId, timer, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
+  runId, timer, abandonControl, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
 }: HeistFloorProps) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -287,6 +288,7 @@ export function HeistFloor({
           <kbd>Esc</kbd> Close
         </button>
       </dialog>
+      {!display.outcome && abandonControl}
     </>
   );
 }

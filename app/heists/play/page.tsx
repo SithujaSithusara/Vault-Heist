@@ -119,6 +119,13 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
         <HeistFloor
           key={run}
           runId={run}
+          abandonControl={
+            <form action={abandon} className="mt-2 text-right">
+              <Button type="submit" variant="outline" className="cursor-pointer">
+                Abandon run
+              </Button>
+            </form>
+          }
           timer={
             <HeistTimer
               key={`${run}:${initialElapsedMs}`}
@@ -193,11 +200,6 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
             )}
           </section>
         </HeistFloor>
-        <form action={abandon} className="mt-2 text-right">
-          <Button type="submit" variant="outline" className="cursor-pointer">
-            Abandon run
-          </Button>
-        </form>
       </section>
     </main>
   );

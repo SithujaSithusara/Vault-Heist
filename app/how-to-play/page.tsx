@@ -76,7 +76,7 @@ export default async function HowToPlayPage() {
             </li>
             <li className="pl-1">
               <strong className="block font-heist-display text-xl">Reach the exit</strong>
-              Press E to escape. Once the run saves, select View results.
+              Press E to escape. Your result opens when the escape is saved.
             </li>
           </ol>
         </section>
