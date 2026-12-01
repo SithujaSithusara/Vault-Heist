@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import { ResultReturn } from '@/components/heists/resultReturn';
-import Link from 'next/link';
 import { formatDuration } from '@/src/heists/formatDuration';
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentSession } from '@/src/auth/sessions';
@@ -88,80 +87,30 @@ export default async function ResultsPage({
     );
   }
   return (
-    <main className="grid min-h-svh place-items-center bg-heist-bg px-6 py-12 font-heist-body text-heist-cream">
-      <section
-        aria-labelledby="result-title"
-        className="w-full max-w-xl rounded-3xl border-[3px] border-heist-ink bg-heist-panel p-6 shadow-xl sm:p-8"
-      >
-        <p className="font-heist-mono text-xs uppercase tracking-wider text-heist-muted">
-          The Banana Reserve
-        </p>
-
-        <h1
-          id="result-title"
-          className="mt-3 font-heist-display text-4xl font-semibold"
-        >
-          Heist complete!
+    <main className="relative isolate flex min-h-svh flex-col bg-[#405668] font-heist-body font-bold text-[#f9e7bf]">
+      <div aria-hidden="true" className="relative order-last mt-auto aspect-video w-full lg:absolute lg:inset-0 lg:-z-10 lg:aspect-auto">
+        <Image
+          src="/art/maintenance-escape-scene.webp"
+          alt=""
+          fill
+          preload
+          sizes="100vw"
+          className="object-cover object-left-bottom"
+        />
+      </div>
+      <section aria-labelledby="maintenance-result-title" className="px-[5vw] pt-8 pb-10 lg:ml-[55%] lg:pt-[14svh]">
+        <h1 id="maintenance-result-title" className="font-heist-display text-[clamp(3rem,6vw,6.5rem)] leading-none font-semibold">
+          Escaped!
         </h1>
-
-        <p className="mt-3 text-heist-muted">
-          You escaped with your fruit.
+        <p className="mt-5 font-heist-display text-[clamp(1.5rem,3vw,3.25rem)] leading-tight font-semibold">
+          Maintenance route
         </p>
-
-        <p
-          className={`mt-5 rounded-lg border px-3 py-2 font-bold ${
-            fallback
-              ? 'border-heist-yellow text-heist-yellow'
-              : 'border-heist-edge text-heist-cream'
-          }`}
-        >
-          {fallback
-            ? 'Maintenance route — not ranked.'
-            : 'Standard route'}
-        </p>
-
-        <dl className="mt-6 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <dt className="text-heist-muted">Elapsed time</dt>
-            <dd className="font-heist-mono text-xl tabular-nums">
-              {formatDuration(result.elapsedMs)}
-            </dd>
-          </div>
-
-          {result.status === 'completed' && (
-            <>
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <dt className="text-heist-muted">
-                  Incorrect answers
-                </dt>
-                <dd className="font-heist-mono text-xl">
-                  {result.wrongAnswers}
-                </dd>
-              </div>
-
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <dt className="text-heist-muted">Time penalty</dt>
-                <dd className="font-heist-mono text-xl text-heist-yellow">
-                  +{result.penaltyMs / 1000}s
-                </dd>
-              </div>
-
-              <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-heist-edge pt-4">
-                <dt className="font-bold">Official time</dt>
-                <dd className="font-heist-mono text-3xl text-heist-mint tabular-nums">
-                  {formatDuration(result.officialMs)}
-                </dd>
-              </div>
-            </>
-          )}
+        <p className="mt-2 text-lg font-bold text-heist-yellow sm:text-2xl">Unranked</p>
+        <dl className="mt-8 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lg sm:text-2xl">
+          <dt>Elapsed</dt>
+          <dd className="font-heist-mono tabular-nums">{formatDuration(result.elapsedMs)}</dd>
         </dl>
-
-        <Link
-          href="/lobby"
-          className="mt-8 inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl border-[3px] border-heist-ink bg-heist-yellow px-5 py-3 font-extrabold text-heist-ink shadow-heist-button hover:bg-heist-yellow/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heist-mint"
-        >
-          Return to lobby
-        </Link>
+        <ResultReturn />
       </section>
     </main>
   );
