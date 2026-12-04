@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { PortalHeader } from '@/components/portal/portalHeader';
-import { Button } from '@/components/ui/button';
+import Image from 'next/image';
+import { PreparationMenu } from '@/components/heists/preparationMenu';
 import { getCurrentSession } from '@/src/auth/sessions';
 import { cancelPreparation, chooseMaintenanceRoute, getPreparingHeist, startHeist } from '@/src/heists/runs';
 import { prepareTerminalPuzzles } from '@/src/puzzles/assignment';
@@ -33,7 +33,8 @@ export default async function PreparePage({ searchParams }: PreparePageProps) {
 
   const ready = slots.every((slot) => slot.ready);
   const fallback = slots[0].route === 'fallback';
-  const jammed = slots.some(({ status }) => status === 'jammed');
+  const jammedSlots = slots.filter(({ status }) => status === 'jammed');
+  const showJam = !fallback && jammedSlots.length > 0;
 
   async function playMaintenanceRoute() {
     'use server';
@@ -73,55 +74,71 @@ export default async function PreparePage({ searchParams }: PreparePageProps) {
     redirect(`/heists/play?run=${run}`);
   }
 
+  const heading = fallback
+    ? 'Maintenance route'
+    : showJam
+      ? jammedSlots.length === 1 ? `Terminal ${jammedSlots[0].slot} jammed` : 'Terminals jammed'
+      : 'Prepare heist';
+
+  const actionLabel = ready || fallback ? 'Enter vault' : showJam ? 'Retry puzzles' : 'Load puzzles';
+  const options = [{ label: actionLabel, action: ready || fallback ? enterVault : loadPuzzles }];
+  if (showJam) options.push({ label: 'Use maintenance route', action: playMaintenanceRoute });
+  options.push({ label: 'Back to lobby', action: cancel });
+
   return (
-    <div className="min-h-svh bg-heist-bg font-heist-body text-heist-cream">
-      <PortalHeader />
-      <main className="mx-auto max-w-2xl px-6 py-12">
-        <section className="rounded-3xl border-[3px] border-heist-ink bg-heist-panel p-6 sm:p-8">
-          <h1 className="font-heist-display text-4xl font-semibold">
-            Prepare heist
-          </h1>
-          <p className="mt-3 text-heist-muted">
-            The timer starts when you enter the vault.
-          </p>
-          <ol className="mt-6 space-y-2">
-            {slots.map(({ slot, ready: terminalReady, status }) => (
-              <li key={slot} className="rounded-xl border border-heist-edge px-4 py-3">
-                Terminal {slot} · {terminalReady ? 'Ready' : status === 'jammed' ? 'Jammed' : 'Waiting for puzzle'}
-              </li>
-            ))}
+    <main className="relative isolate flex min-h-svh flex-col overflow-hidden bg-[#405668] font-heist-body font-bold text-[#f9e7bf] lg:min-h-[max(100svh,640px)]">
+      <div aria-hidden="true" className="relative order-last mt-auto aspect-video w-full lg:absolute lg:inset-0 lg:-z-10 lg:aspect-auto">
+        <Image
+          src={showJam || fallback ? '/art/prepare-jammed-scene.png' : '/art/prepare-ready-scene.png'}
+          alt=""
+          fill
+          preload
+          sizes="100vw"
+          className="object-contain object-bottom lg:object-cover"
+        />
+      </div>
+
+      <div className="mx-auto grid w-full max-w-[1800px] gap-x-8 px-5 pt-8 pb-6 sm:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:pt-[12svh]">
+        <h1 className="font-heist-display text-[clamp(2.75rem,5.2vw,6rem)] leading-[1.02] font-semibold lg:col-start-1 lg:row-start-1">
+          {heading}
+        </h1>
+
+        {!fallback && (
+          <ol aria-label="Terminal readiness" className="mt-6 grid w-full max-w-[32rem] grid-cols-3 gap-2 text-center sm:gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+            {slots.map(({ slot, ready: slotReady, status }) => {
+              const label = slotReady ? 'Ready' : status === 'jammed' ? 'Jammed' : 'Waiting';
+              const symbol = slotReady ? '✓' : status === 'jammed' ? '×' : '…';
+
+              return (
+                <li key={slot}>
+                  <span aria-hidden="true" className="mx-auto block h-3 w-1 bg-heist-ink" />
+                  <div
+                    className={`rounded-[1.25rem_1.25rem_0.65rem_0.65rem] border-[3px] border-heist-ink px-1 py-2 shadow-heist-button ${slotReady ? 'bg-[#f9e7bf] text-heist-ink' : 'bg-heist-panel'}`}
+                  >
+                    <span className="block font-heist-display text-2xl leading-none font-semibold">
+                      <span className="sr-only">Terminal </span>{slot}{' '}
+                      <span aria-hidden="true">{symbol}</span>
+                    </span>
+                    <span className="mt-1 block text-xs sm:text-sm">{label}</span>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
-          {fallback && (
-            <p className="mt-4 font-bold text-heist-yellow">Maintenance route — not ranked.</p>
-          )}
+        )}
+
+        <div className="mt-6 lg:col-start-1 lg:row-start-2">
+          {fallback && <p className="text-heist-yellow">Maintenance escapes are unranked.</p>}
+          {!fallback && ready && <p>All three terminals ready.</p>}
+          {(ready || fallback) && <p>The timer starts when you enter the vault.</p>}
           {!fallback && !ready && puzzle === 'unavailable' && (
-            <p role="alert" className="mt-4 text-heist-yellow">
-              Some puzzles could not be loaded. Try loading puzzles again.
-            </p>
+            <p role="alert" className="text-heist-yellow">Some puzzles could not be loaded.</p>
           )}
-          <form action={ready || fallback ? enterVault : loadPuzzles} className="mt-6">
-            <Button
-              type="submit"
-              className="h-14 cursor-pointer rounded-xl border-[3px] border-heist-ink bg-heist-yellow px-6 font-extrabold text-heist-ink shadow-heist-button hover:bg-heist-yellow/90"
-            >
-              {ready || fallback ? 'Enter Vault' : 'Load puzzles'}
-            </Button>
-          </form>
-          {jammed && !fallback && (
-            <form action={playMaintenanceRoute} className="mt-6">
-              <p className="mb-3 text-heist-muted">Maintenance completions are unranked.</p>
-              <Button type="submit" variant="outline" className="enabled:cursor-pointer">
-                Play Maintenance Route
-              </Button>
-            </form>
-          )}
-          <form action={cancel} className="mt-6">
-            <Button type="submit" variant="outline" className="cursor-pointer">
-              Cancel and return to lobby
-            </Button>
-          </form>
-        </section>
-      </main>
-    </div>
+
+          <PreparationMenu key={actionLabel} options={options} />
+          {showJam && <p className="mt-3">Maintenance escapes are unranked.</p>}
+        </div>
+      </div>
+    </main>
   );
 }

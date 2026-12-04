@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Outcome } from '@/src/game/run';
 import type { HeistEvent } from '@/src/heists/results';
@@ -27,6 +28,7 @@ export function HeistEventSync({
   fallback,
   outcome,
 }: HeistEventSyncProps) {
+  const router = useRouter();
   const acknowledged = useRef(new Set<HeistEvent>());
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [attempt, setAttempt] = useState(0);
@@ -98,6 +100,9 @@ export function HeistEventSync({
           }
 
           acknowledged.current.add(event);
+          if (event === 'extracted' || event === 'captured') {
+            router.replace(`/heists/results?run=${runId}`);
+          }
         }
 
         if (!cancelled && events.length > 0) {
@@ -121,7 +126,7 @@ export function HeistEventSync({
       controller.abort();
       clearTimeout(retryTimer);
     };
-  }, [runId, vaultOpen, hasFruit, fallback, outcome, attempt]);
+  }, [runId, vaultOpen, hasFruit, fallback, outcome, attempt, router]);
 
   if (status === 'signed-out') {
     return (

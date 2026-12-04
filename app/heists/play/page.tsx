@@ -91,17 +91,12 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
   const cooldownRemainingMs = Math.max(0, (cooldownUntil?.getTime() ?? 0) - now);
 
   return (
-    <main className="grid min-h-svh place-items-center bg-heist-bg px-6 py-12 font-heist-body text-heist-cream">
-      <section className="w-full max-w-7xl rounded-3xl border-[3px] border-heist-ink bg-heist-panel p-6 sm:p-8">
-        <h1 className="font-heist-display text-4xl font-semibold">
+    <main className="min-h-svh bg-[#405668] px-2 py-2 font-heist-body text-[#f9e7bf] sm:px-4">
+      <section className="mx-auto w-full max-w-[min(100%,max(740px,calc((100svh_-_10rem)*2.105)))]">
+        <h1 className="sr-only">
           The Banana Reserve
         </h1>
-        <HeistTimer
-          key={`${run}:${initialElapsedMs}`}
-          initialElapsedMs={initialElapsedMs}
-          penaltySeconds={activeRun.wrongAnswers * 10}
-          alarmRemainingMs={alarmRemainingMs}
-        />
+        
 
         {fallback && (
           <p className="mt-5 rounded-lg border border-heist-yellow px-3 py-2 font-bold text-heist-yellow">
@@ -124,6 +119,21 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
         <HeistFloor
           key={run}
           runId={run}
+          abandonControl={
+            <form action={abandon} className="mt-2 text-right">
+              <Button type="submit" variant="outline" className="cursor-pointer">
+                Abandon run
+              </Button>
+            </form>
+          }
+          timer={
+            <HeistTimer
+              key={`${run}:${initialElapsedMs}`}
+              initialElapsedMs={initialElapsedMs}
+              penaltySeconds={activeRun.wrongAnswers * 10}
+              alarmRemainingMs={alarmRemainingMs}
+            />
+          }
           playPath={playPath}
           selectedSlot={slot}
           solvedSlots={activeRun.terminals.filter((entry) => entry.solvedDigit !== null).map((entry) => entry.slot)}
@@ -131,8 +141,8 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
           startedAtMs={activeRun.startedAt.getTime()}
           puzzleAlarmUntilMs={activeRun.puzzleAlarmUntil?.getTime() ?? null}
         >
-          <section aria-labelledby="terminal-title" className="mt-6">
-            <h2 id="terminal-title" className="font-heist-display text-2xl font-semibold">
+          <section aria-labelledby="terminal-title" className="space-y-4">
+            <h2 id="terminal-title" className="font-heist-display text-[clamp(1.75rem,3vw,3.5rem)] leading-tight font-semibold">
               Terminal {slot}
             </h2>
             {solvedDigit !== null ? (
@@ -156,21 +166,22 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
                   width={600}
                   height={400}
                   unoptimized
-                  className="mt-3 h-auto max-w-full rounded-xl"
+                  className="mx-auto h-auto max-h-[34svh] w-full rounded-2xl border-2 border-heist-ink bg-[#fff4db] object-contain"
                 />
-                <form action={submitAnswer} className="mt-4">
+                <form key={requestId} action={submitAnswer} className="mt-4">
                   <label htmlFor="terminal-digit" className="block font-bold">
                     Missing digit
                   </label>
-                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <div className="mt-2 flex flex-col items-start gap-3">
                     <input
+                      autoFocus
                       id="terminal-digit"
                       name="digit"
                       inputMode="numeric"
                       pattern="[0-9]"
                       maxLength={1}
                       required
-                      className="h-11 w-16 rounded-lg border border-heist-edge bg-heist-bg text-center font-heist-mono focus-visible:outline-2 focus-visible:outline-heist-mint"
+                      className="h-12 w-24 rounded-lg border-2 border-heist-ink bg-[#fff4db] text-center font-heist-mono text-xl text-heist-ink focus-visible:outline-2 focus-visible:outline-heist-yellow"
                     />
                     <CheckDigitButton />
                   </div>
@@ -189,11 +200,6 @@ export default async function PlayPage({ searchParams }: PlayPageProps) {
             )}
           </section>
         </HeistFloor>
-        <form action={abandon} className="mt-6">
-          <Button type="submit" variant="outline" className="cursor-pointer">
-            Abandon run
-          </Button>
-        </form>
       </section>
     </main>
   );

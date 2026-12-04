@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
 import { useHeistSession } from '@/components/heists/heistSession';
 import { height, terminals, width } from '@/src/game/floor';
 import { HeistEventSync } from '@/components/heists/heistEventSync';
@@ -40,7 +39,9 @@ function readFloor(run: Run) {
 }
 
 type HeistFloorProps = {
-  runId: string
+  runId: string;
+  timer: ReactNode;
+  abandonControl: ReactNode;
   playPath: string;
   selectedSlot: number;
   solvedSlots: number[];
@@ -51,10 +52,11 @@ type HeistFloorProps = {
 };
 
 export function HeistFloor({
-  runId, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
+  runId, timer, abandonControl, playPath, selectedSlot, solvedSlots, fallback, startedAtMs, puzzleAlarmUntilMs, children,
 }: HeistFloorProps) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const pointer = useRef('');
   const dialog = useRef<HTMLDialogElement>(null);
   const run = useRef<Run | null>(null);
   const keys = useRef(new Set<string>());
@@ -97,6 +99,7 @@ export function HeistFloor({
     if (!surface || !context) return;
 
     const media = matchMedia(desktop);
+    if (media.matches && document.activeElement === document.body) surface.focus({ preventScroll: true });
     const art = loadArt();
     if (!simulationRef.current || simulationRef.current.runId !== runId) {
       simulationRef.current = {
@@ -192,11 +195,12 @@ export function HeistFloor({
     if (!panel) return;
     if (terminal !== null && !fallback && !display.outcome) {
       if (!panel.open) panel.showModal();
+      panel.querySelector<HTMLInputElement>('input[name="digit"]')?.focus({ preventScroll: true });
     } else if (panel.open) {
       panel.close();
       if (document.hasFocus()) canvas.current?.focus({ preventScroll: true });
     }
-  }, [terminal, fallback, display.outcome]);
+  }, [terminal, selectedSlot, fallback, display.outcome]);
 
   const objective = display.hasFruit ? 'Return to the exit'
     : display.vaultOpen ? 'Collect the fruit'
@@ -216,14 +220,14 @@ export function HeistFloor({
         outcome={display.outcome}
       />
       <p className="mt-5 min-[760px]:pointer-fine:hidden">Play on a desktop with a keyboard.</p>
-      <div className="mt-5 hidden min-[760px]:pointer-fine:block">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="font-bold">{objective}</p>
-          <p className={display.alarm ? 'text-heist-red' : 'text-heist-mint'}>
-            {display.alarm ? 'Alarm active' : display.visibility === 'exposed' ? 'Exposed'
-              : display.visibility === 'vent' ? 'Hidden in vent' : 'Hidden in shadow'}
-          </p>
-        </div>
+      <div className={terminal !== null && !fallback && !display.outcome
+        ? 'fixed inset-y-0 left-2 hidden w-[60vw] flex-col justify-center overflow-y-auto min-[760px]:pointer-fine:flex'
+        : 'hidden min-[760px]:pointer-fine:block'}>
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 font-heist-display text-lg font-semibold lg:text-2xl">
+          {timer}
+          <p>{fallback ? 'Maintenance' : `Terminals ${solvedSlots.length}/${terminals.length}`}</p>
+          <p><span aria-hidden="true" className="text-heist-yellow">▶ </span>{objective}</p>
+        </header>
         <canvas
           ref={canvas}
           width={width}
@@ -234,16 +238,12 @@ export function HeistFloor({
           className="block h-auto w-full rounded-xl border-2 border-heist-edge bg-heist-bg focus-visible:outline-2 focus-visible:outline-heist-mint"
         />
         <div className="mt-3 flex min-h-10 flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <p id="heist-controls">Focus the floor. WASD or arrow keys to move. E to interact.</p>
+          <p id="heist-controls">WASD / arrows · Move　 E · Interact</p>
+          <strong className={display.alarm ? 'text-heist-yellow' : 'text-heist-cream'}>{display.alarm ? 'Alarm active' : display.visibility === 'exposed' ? 'Exposed' : display.visibility === 'vent' ? 'Hidden in vent' : 'Hidden in shadow'}</strong>
           <label>Guard <progress className="w-16 accent-heist-red" value={display.guard} max={100} /></label>
           <label>Camera <progress className="w-16 accent-heist-yellow" value={display.camera} max={100} /></label>
           {prompt && !display.outcome && (
-            <Button type="button" variant="outline" className="cursor-pointer" onClick={() => {
-              canvas.current?.focus();
-              openNearbyObjective();
-            }}>
-              {prompt}
-            </Button>
+            <span className="font-bold text-heist-yellow"><kbd>E</kbd> · {prompt}</span>
           )}
         </div>
         {display.message && <p role="status" className="mt-2 text-heist-yellow">{display.message}</p>}
@@ -257,13 +257,38 @@ export function HeistFloor({
         ref={dialog}
         aria-label={terminal ? 'Terminal ' + terminal : 'Terminal puzzle'}
         onCancel={(event) => { event.preventDefault(); setTerminal(null); }}
-        className="fixed inset-y-0 right-4 left-auto m-auto max-h-[85svh] w-[min(35rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border-2 border-heist-edge bg-heist-panel p-5 text-heist-cream backdrop:bg-heist-ink/40"
+        onPointerDownCapture={(event) => {
+          pointer.current = event.pointerType;
+          if (event.pointerType === 'mouse' && (event.target as Element).closest('button')) event.preventDefault();
+        }}
+        onClickCapture={(event) => {
+          if (event.detail > 0 && pointer.current === 'mouse' && (event.target as Element).closest('button')) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)'));
+          const index = controls.indexOf(document.activeElement as HTMLElement);
+          if (index < 0) return;
+          event.preventDefault();
+          controls[(index + step + controls.length) % controls.length].focus();
+        }}
+        className="fixed inset-y-0 right-2 left-auto my-auto max-h-[92svh] w-[37vw] max-w-[42rem] overflow-y-auto rounded-[1.6rem] border-[3px] border-heist-ink bg-[#405668] p-5 font-heist-body font-bold text-[#f9e7bf] shadow-[inset_0_0_0_5px_#587383] backdrop:bg-transparent lg:p-8"
       >
-        <Button type="button" variant="outline" className="cursor-pointer" onClick={() => setTerminal(null)}>
-          Close terminal
-        </Button>
         {terminal !== null && terminal === selectedSlot ? children : <p role="status">Loading terminal…</p>}
+        <button
+          type="button"
+          onClick={() => setTerminal(null)}
+          className="mt-3 inline-flex min-h-11 cursor-default items-center gap-2 rounded-sm px-1 focus-visible:text-heist-yellow focus-visible:outline-2 focus-visible:outline-heist-yellow focus-visible:before:content-['▶']"
+        >
+          <kbd>Esc</kbd> Close
+        </button>
       </dialog>
+      {!display.outcome && abandonControl}
     </>
   );
 }

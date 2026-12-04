@@ -1,13 +1,18 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PortalHeader } from '@/components/portal/portalHeader';
 import { getCurrentSession } from '@/src/auth/sessions';
 
 type HomeProps = {
   searchParams: Promise<{ auth?: string | string[] }>;
 };
+
+const menuLink =
+  'inline-flex min-h-11 cursor-pointer items-center rounded-sm px-1 ' +
+  'hover:underline underline-offset-4 focus-visible:outline-2 ' +
+  'focus-visible:outline-offset-4 focus-visible:outline-heist-yellow';
 
 export default async function Home({ searchParams }: HomeProps) {
   const session = await getCurrentSession();
@@ -19,74 +24,77 @@ export default async function Home({ searchParams }: HomeProps) {
   const { auth } = await searchParams;
 
   return (
-    <main className="grid min-h-svh w-full place-items-center bg-radial-[at_50%_35%] from-heist-panel to-heist-ink px-4 py-6 font-heist-body text-heist-cream sm:px-8 sm:py-10">
-      <div className="mx-auto w-full max-w-[1440px]">
-        <PortalHeader />
+    <main className="relative isolate flex min-h-svh flex-col bg-[#405668] font-heist-body text-[#f9e7bf]">
+      <div
+        aria-hidden="true"
+        className="relative order-last mt-auto aspect-[16/7] w-full overflow-hidden lg:absolute lg:inset-0 lg:-z-10 lg:mt-0 lg:aspect-auto"
+      >
+        <Image
+          src="/art/login-scene.png"
+          alt=""
+          fill
+          preload
+          sizes="100vw"
+          className="object-cover object-[right_bottom] lg:object-fill"
+        />
       </div>
-      <div className="grid w-full max-w-[1200px] overflow-hidden rounded-[28px] border border-heist-edge bg-heist-bg p-2 shadow-2xl sm:p-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section
-          aria-labelledby="sign-in-title"
-          className="flex min-w-0 flex-col px-5 py-6 sm:px-10 sm:py-8 lg:min-h-[620px] xl:px-12"
-        >
-          <div className="flex flex-1 flex-col justify-center pt-12 pb-8 lg:pb-16">
-            <h1
-              id="sign-in-title"
-              className="font-heist-display text-[clamp(2.125rem,5vw,4.5rem)] leading-[1.05] font-semibold"
-            >
-              A Heist
-              <br />
-              For Your Fruit
-            </h1>
 
-            <p className="mt-5 text-lg leading-snug font-bold text-heist-muted sm:text-xl">
-              Sneak in. Crack the code.
-              <br />
-              Get your fruit back.
-            </p>
-
-            <form
-              action="/api/auth/google"
-              method="get"
-              className="mt-8 w-full max-w-[360px]"
-            >
-              <Button
-                type="submit"
-                className="h-14 w-full gap-3 rounded-xl border-[3px] border-heist-ink bg-heist-cream px-4 text-base font-extrabold text-heist-ink shadow-heist-button hover:bg-white focus-visible:ring-2 focus-visible:ring-heist-mint"
-              >
-                <Image
-                  src="/art/google-mark.svg"
-                  alt=""
-                  width={24}
-                  height={24}
-                />
-                Continue with Google
-              </Button>
-            </form>
-
-            {auth === 'cancelled' && (
-              <p role="status" className="mt-4 text-sm text-heist-muted">
-                Sign-in was cancelled.
-              </p>
-            )}
-            {auth === 'failed' && (
-              <p role="alert" className="mt-4 text-sm text-heist-red">
-                Sign-in failed. Please try again.
-              </p>
-            )}
-          </div>
-        </section>
-
-        <div className="grid min-w-0 place-items-center overflow-hidden rounded-[20px] bg-linear-to-br from-[#35515a] via-heist-panel to-heist-bg px-3 py-2 sm:px-6 lg:py-0">
-          <Image
-            src="/art/login-vault.svg"
-            alt=""
-            width={590}
-            height={600}
-            className="h-auto w-full max-w-[590px]"
-            loading="eager"
-          />
+      <header className="flex items-start justify-between gap-4 px-[5vw] pt-6 lg:pt-[10svh]">
+        <div className="flex items-center gap-2 font-heist-display text-2xl font-semibold sm:text-4xl lg:text-[clamp(2rem,3.1vw,3.5rem)]">
+          <span>Vault Heist</span>
         </div>
-      </div>
+
+        <nav
+          aria-label="Portal navigation"
+          className="flex shrink-0 flex-col items-end font-bold leading-tight sm:text-lg lg:text-[clamp(1.125rem,2vw,2rem)]"
+        >
+          <Link href="/how-to-play" className={menuLink}>
+            How to play
+          </Link>
+          <Link href="/lobby#leaderboard" className={menuLink}>
+            Leaderboard
+          </Link>
+        </nav>
+      </header>
+
+      <section
+        aria-labelledby="sign-in-title"
+        className="px-[5vw] pt-8 pb-10 lg:w-[46%] lg:pr-0 lg:pt-[4svh]"
+      >
+        <h1
+          id="sign-in-title"
+          className="font-heist-display text-[clamp(2.75rem,6vw,6.5rem)] leading-[1.02] font-semibold"
+        >
+          Sneak In
+          <br />
+          Crack the Code
+        </h1>
+
+        <p className="mt-5 text-[clamp(1.2rem,2.45vw,2.6rem)] leading-snug font-bold">
+          Get your fruit back.
+        </p>
+
+        <form action="/api/auth/google" method="get" className="mt-7 lg:mt-[5svh]">
+          <Button
+            type="submit"
+            className="h-auto min-h-14 max-w-full cursor-pointer gap-3 rounded-2xl border-2 border-heist-ink bg-[#f9e7bf] px-5 py-3 text-lg font-extrabold text-heist-ink hover:bg-[#fff2d5] focus-visible:ring-2 focus-visible:ring-heist-yellow lg:gap-5 lg:px-8 lg:py-4 lg:text-[clamp(1.25rem,2vw,2rem)]"
+          >
+            <Image src="/art/google-mark.svg" alt="" width={28} height={28} />
+            Continue with Google
+          </Button>
+        </form>
+
+        {auth === 'cancelled' && (
+          <p role="status" className="mt-4 font-bold">
+            Sign-in was cancelled.
+          </p>
+        )}
+        {auth === 'failed' && (
+          <p role="alert" className="mt-4 font-bold">
+            Sign-in failed. Please try again.
+          </p>
+        )}
+      </section>
     </main>
   );
 }

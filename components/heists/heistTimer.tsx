@@ -46,12 +46,12 @@ export function HeistTimer({ initialElapsedMs, penaltySeconds, alarmRemainingMs 
   const alarmSeconds = Math.max(0, Math.ceil((alarmRemainingMs - elapsedSinceMount) / 1000));
 
   return (
-    <div className="mt-4">
-      <p className="text-sm font-bold text-heist-muted">Elapsed time</p>
-      <p className="mt-1 font-heist-mono text-4xl font-medium text-heist-yellow tabular-nums">
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <p className="sr-only">Elapsed time</p>
+      <p className="font-heist-mono text-xl lg:text-3xl font-medium text-heist-yellow tabular-nums">
         {formatElapsed(elapsedMs)}
       </p>
-      <p className="mt-2 text-sm text-heist-muted">Penalty: +{penaltySeconds}s</p>
+      {penaltySeconds > 0 && <p className="text-sm text-heist-yellow">Penalty +{penaltySeconds}s</p>}
       {alarmSeconds > 0 && (
         <p className="mt-2 font-bold text-heist-red">Alarm active · {alarmSeconds}s</p>
       )}
@@ -62,7 +62,7 @@ export function CheckDigitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending} className="h-11 enabled:cursor-pointer bg-heist-yellow font-bold text-heist-ink hover:bg-heist-yellow/90">
+    <Button type="submit" disabled={pending} className="min-h-11 cursor-default justify-start rounded-sm border-0 bg-transparent px-1 font-heist-display text-lg font-semibold text-[#f9e7bf] hover:bg-transparent focus-visible:text-heist-yellow focus-visible:ring-heist-yellow focus-visible:before:content-['▶']">
       {pending ? 'Checking…' : 'Check digit'}
     </Button>
   );
@@ -76,7 +76,7 @@ export function ReplacementButton({ initialCooldownMs, label }: { initialCooldow
   return (
     <div>
       {seconds > 0 && <p className="mb-3 text-heist-yellow">Terminal cooling down · {seconds}s</p>}
-      <Button type="submit" variant="outline" disabled={pending || seconds > 0} className="enabled:cursor-pointer">
+      <Button type="submit" variant="ghost" disabled={pending || seconds > 0} className="min-h-11 cursor-default justify-start rounded-sm border-0 bg-transparent px-1 font-heist-display text-lg font-semibold text-[#f9e7bf] hover:bg-transparent focus-visible:text-heist-yellow focus-visible:ring-heist-yellow focus-visible:before:content-['▶']">
         {pending ? 'Loading puzzle…' : label}
       </Button>
     </div>

@@ -1,18 +1,13 @@
+import { LobbyMenu } from '@/components/portal/lobbyMenu';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getLobbyResults } from '@/src/heists/lobby';
 import { formatDuration } from '@/src/heists/formatDuration';
 import { redirect } from 'next/navigation';
-import { LogOut } from 'lucide-react';
-import { PortalHeader } from '@/components/portal/portalHeader';
-import { Button } from '@/components/ui/button';
 import { getCurrentSession } from '@/src/auth/sessions';
 
-const panel = 'rounded-3xl border-[3px] border-heist-ink bg-heist-panel';
-const label = 'font-heist-mono text-xs font-medium uppercase';
-
 type LobbyPageProps = {
-  searchParams: Promise<{ heist?: string | string[] }>;
+  searchParams: Promise<{ heist?: string | string[]; view?: string | string[] }>;
 };
 
 export default async function LobbyPage({ searchParams }: LobbyPageProps) {
@@ -22,212 +17,193 @@ export default async function LobbyPage({ searchParams }: LobbyPageProps) {
     redirect('/');
   }
 
-  const { heist } = await searchParams;
-  const { best, leaderboard, recentHeists } = await getLobbyResults(session.playerId);
+  const { heist, view } = await searchParams;
+
+  if (view === 'leaderboard') {
+    const { best, leaderboard } = await getLobbyResults(session.playerId);
+
+    return (
+      <main className="min-h-svh bg-[#405668] font-heist-body font-bold text-[#f9e7bf]">
+        <div className="mx-auto flex min-h-svh w-full max-w-[1440px] flex-col px-5 py-8 sm:px-10 lg:px-14">
+          <header>
+            <p className="font-heist-display text-3xl font-semibold sm:text-5xl">Vault Heist</p>
+            <Link
+              href="/lobby"
+              className="mt-3 inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heist-yellow"
+            >
+              <span aria-hidden="true" className="text-heist-yellow">◀</span>
+              Back to lobby
+            </Link>
+          </header>
+
+          <div className="mt-6 grid gap-4 md:flex-1 md:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] md:content-center md:items-center lg:gap-8">
+            <Image
+              src="/art/leaderboard-miko.png"
+              alt=""
+              width={1083}
+              height={1452}
+              sizes="(min-width: 1440px) 368px, (min-width: 768px) 28vw, 192px"
+              className="order-last mx-auto h-auto w-48 md:order-first md:w-full md:max-w-[24rem]"
+            />
+            <section
+              aria-labelledby="leaderboard-title"
+              className="flex min-w-0 flex-col justify-center rounded-md border-[8px] border-[#ad7954] bg-[#253639] px-3 py-5 shadow-[0_0_0_2px_#141d24,4px_6px_0_#2a3b49] sm:px-7 md:min-h-[clamp(24rem,56svh,36rem)] md:py-8 lg:border-[12px] lg:px-10"
+            >
+              <h1 id="leaderboard-title" className="text-center font-heist-display text-[clamp(2rem,4vw,4rem)] leading-none font-semibold">
+                Leaderboard
+              </h1>
+              <p className="mt-3 text-center text-sm">Top 10 standard escapes · best time per player</p>
+
+              {leaderboard.length === 0 ? (
+                <p className="mt-6 border-t border-current/30 pt-4 text-center">No ranked escapes yet.</p>
+              ) : (
+                <table className="mt-4 w-full text-left text-sm sm:text-base">
+                  <caption className="sr-only">Fastest standard escapes by official time, with penalties included</caption>
+                  <thead className="border-b border-current/60">
+                    <tr>
+                      <th scope="col" className="py-2 pr-2">Rank</th>
+                      <th scope="col" className="py-2 pr-2">Player</th>
+                      <th scope="col" className="py-2 text-right">Official time</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f9e7bf]/30">
+                    {leaderboard.map((entry) => {
+                      const isCurrentPlayer = entry.playerId === session.playerId;
+
+                      return (
+                        <tr key={entry.playerId} className={isCurrentPlayer ? 'text-heist-yellow' : undefined}>
+                          <td className="py-2 pr-2 font-heist-mono">{entry.rank}</td>
+                          <th scope="row" className="py-2 pr-2 wrap-anywhere">
+                            {entry.displayName}
+                            {isCurrentPlayer && <span className="ml-1 text-xs">(you)</span>}
+                          </th>
+                          <td className="py-2 text-right font-heist-mono tabular-nums whitespace-nowrap">
+                            {formatDuration(entry.officialMs)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {best && (
+                <p className="mt-4 border-t border-current/30 pt-3 text-sm text-heist-yellow">
+                  Your best <span className="font-heist-mono">{formatDuration(best.officialMs)}</span> · Rank {best.rank}
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (view === 'recent-heists') {
+    const { recentHeists } = await getLobbyResults(session.playerId);
+
+    return (
+      <main className="min-h-svh bg-[#405668] font-heist-body font-bold text-[#f9e7bf]">
+        <div className="mx-auto flex min-h-svh w-full max-w-[1440px] flex-col px-5 py-8 sm:px-10 lg:px-14">
+          <header>
+            <h1 className="font-heist-display text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold">
+              Recent heists
+            </h1>
+            <Link
+              href="/lobby"
+              className="mt-3 inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heist-yellow"
+            >
+              <span aria-hidden="true" className="text-heist-yellow">◀</span>
+              Back to lobby
+            </Link>
+          </header>
+
+          <div className="mt-6 grid gap-5 md:flex-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:content-center md:items-end">
+            <section
+              aria-label="Saved heist runs"
+              className="flex min-w-0 flex-col justify-center rounded-[2rem_2rem_1rem_1rem] border-[3px] border-heist-ink bg-[#f9e7bf] px-4 py-6 text-heist-ink shadow-[0_5px_0_#d9b884,0_8px_0_#101d2a] sm:px-8 md:min-h-[clamp(22rem,52svh,34rem)]"
+            >
+              {recentHeists.length === 0 ? (
+                <p className="py-10 text-center font-heist-display text-xl">No finished heists yet.</p>
+              ) : (
+                <ul className="divide-y divide-heist-ink/30">
+                  {recentHeists.map((run) => {
+                    const escaped = run.status === 'completed';
+                    const maintenance = run.route === 'fallback';
+                    const elapsedMs = run.startedAt && run.endedAt
+                      ? Math.max(0, run.endedAt.getTime() - run.startedAt.getTime())
+                      : null;
+                    const time = escaped ? run.officialMs : elapsedMs;
+
+                    return (
+                      <li key={run.runId}>
+                        <Link
+                          href={`/heists/results?run=${run.runId}`}
+                          className="group grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-sm px-1 py-3 hover:bg-heist-ink/5 focus-visible:outline-2 focus-visible:outline-heist-ink sm:px-3"
+                        >
+                          <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+                            <span aria-hidden="true" className="text-[#805317] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">▶</span>
+                            <span>
+                              <span className="block font-heist-display text-lg font-semibold sm:text-2xl">
+                                {escaped ? 'Escaped' : 'Captured'}
+                              </span>
+                              <span className="block text-sm">
+                                {maintenance ? 'Maintenance · unranked' : 'Standard route'}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="font-heist-mono text-sm whitespace-nowrap tabular-nums sm:text-base">
+                            {time === null ? (
+                              <span aria-label="Time unavailable">—</span>
+                            ) : (
+                              <>
+                                <span className="sr-only">{escaped ? 'Official time ' : 'Elapsed time '}</span>
+                                {formatDuration(time)}
+                              </>
+                            )}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+            <Image
+              src="/art/recent-heists-miko.png"
+              alt=""
+              width={1597}
+              height={985}
+              sizes="(min-width: 1440px) 520px, (min-width: 768px) 40vw, 280px"
+              className="mx-auto h-auto w-full max-w-[280px] md:max-w-none"
+            />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div className="min-h-svh bg-heist-bg font-heist-body font-bold text-heist-cream">
-      <div className="mx-auto max-w-[1440px]">
-        <PortalHeader />
+    <main className="min-h-svh bg-heist-bg font-heist-body font-bold text-heist-cream">
+      <section aria-labelledby="lobby-title" className="relative isolate flex min-h-svh flex-col bg-[#405668] text-[#f9e7bf]">
+        <div aria-hidden="true" className="relative order-last mt-auto aspect-video w-full lg:absolute lg:inset-0 lg:-z-10 lg:aspect-auto">
+          <Image src="/art/lobby-scene.png" alt="" fill preload sizes="100vw" className="object-contain object-bottom lg:object-cover" />
+        </div>
 
-        <main className="px-6 pt-10 pb-10 sm:px-10 xl:px-[72px] xl:pt-[52px]">
-          <p className={`${label} text-heist-yellow`}>Welcome back, agent</p>
-          <h1 className="mt-4 font-heist-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] font-semibold">
-            Ready for a little monkey business?
+        <header className="flex items-start justify-between gap-4 px-[3vw] pt-8 lg:pt-[11svh]">
+          <h1 id="lobby-title" className="font-heist-display text-[clamp(2.5rem,6.5vw,7rem)] leading-none font-semibold">
+            Vault Heist
           </h1>
+        </header>
+        <div className="pt-6 lg:pt-[5svh]">
+          <LobbyMenu />
           {heist === 'already-open' && (
-            <p role="status" className="mt-4 font-bold text-heist-yellow">
+            <p role="status" className="mt-2 max-w-md rounded-md bg-heist-bg px-3 py-2 font-heist-body text-base text-heist-cream">
               You already have an open heist. Finish or cancel it in the session that opened it.
             </p>
           )}
-
-          <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,770fr)_minmax(0,498fr)] xl:mt-[42px] xl:gap-7">
-            <section
-              aria-labelledby="mission-title"
-              className={`${panel} relative grid min-w-0 p-6 sm:p-7 xl:min-h-[490px]`}
-            >
-              <div className="relative z-10">
-                <p className={`${label} text-heist-yellow`}>Your next target</p>
-                <h2
-                  id="mission-title"
-                  className="mt-5 font-heist-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.08] font-semibold uppercase"
-                >
-                  The Banana Reserve
-                </h2>
-                <p className="mt-4 text-lg text-heist-muted">
-                  Floor 01 · Standard heist
-                </p>
-                <p className="mt-5 text-lg leading-[1.4]">
-                  Stay in cover. Solve the locks.
-                  <br />
-                  Grab the fruit. Make it out.
-                </p>
-              </div>
-
-              <Image
-                src="/art/lobby-vault.svg"
-                alt=""
-                width={343}
-                height={355}
-                className="mx-auto mt-4 h-auto w-full max-w-[343px] xl:absolute xl:top-[107px] xl:right-[49px] xl:mt-0 xl:w-[45%]"
-              />
-
-              <form
-                action="/api/heists/prepare"
-                method="post"
-                className="relative z-10 mt-5 w-full max-w-[292px] self-start xl:mt-0"
-              >
-                <Button
-                  type="submit"
-                  className="h-16 w-full cursor-pointer rounded-xl border-[3px] border-heist-ink bg-heist-yellow text-lg font-extrabold text-heist-ink shadow-heist-button hover:bg-heist-yellow/90"
-                >
-                  Start heist
-                </Button>
-              </form>
-            </section>
-
-            <div className="grid min-w-0 gap-[22px]">
-              <section
-                aria-label="Player summary"
-                className={`${panel} flex min-h-[172px] items-start gap-5 p-6`}
-              >
-                <Image
-                  src="/art/lobby-miko.svg"
-                  alt=""
-                  width={102}
-                  height={102}
-                  className="h-auto w-[76px] shrink-0 sm:w-[102px]"
-                />
-                <div className="min-w-0">
-                  <h2 className="font-heist-display text-[30px] leading-none font-semibold wrap-anywhere">
-                    {session.displayName}
-                  </h2>
-                  <p className={`${label} mt-5 text-heist-muted`}>Your ranked best</p>
-                  {best ? (
-                    <>
-                      <p className="mt-2 font-heist-mono text-lg text-heist-yellow tabular-nums">
-                        {formatDuration(best.officialMs)}
-                      </p>
-                      <p className="mt-2 text-sm text-heist-muted">Rank #{best.rank}</p>
-                    </>
-                  ) : (
-                    <p className="mt-2 text-lg text-heist-yellow">No ranked time yet</p>
-                  )}
-                </div>
-              </section>
-
-              <section
-                aria-labelledby="recent-heists"
-                className={`${panel} min-h-[200px] p-5 xl:min-h-[296px]`}
-              >
-                <h2 id="recent-heists" className="font-heist-display text-xl font-semibold uppercase">
-                  Recent heists
-                </h2>
-                {recentHeists.length === 0 ? (
-                  <p className="mt-6 text-heist-muted">No finished heists yet.</p>
-                ) : (
-                  <ul className="mt-4 divide-y divide-heist-edge">
-                    {recentHeists.map((heist) => {
-                      const elapsedMs = heist.startedAt && heist.endedAt
-                        ? Math.max(0, heist.endedAt.getTime() - heist.startedAt.getTime())
-                        : null;
-                      const displayedMs = heist.status === 'completed'
-                        ? heist.officialMs
-                        : elapsedMs;
-
-                      return (
-                        <li key={heist.runId}>
-                          <Link
-                            href={`/heists/results?run=${heist.runId}`}
-                            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg py-3 hover:bg-heist-bg focus-visible:outline-2 focus-visible:outline-heist-mint"
-                          >
-                            <span className="min-w-0">
-                              <span className="block">
-                                {heist.status === 'completed' ? 'Escaped' : 'Captured'}
-                              </span>
-                              <span className="mt-1 block text-xs text-heist-muted">
-                                {heist.route === 'fallback'
-                                  ? 'Maintenance · unranked'
-                                  : 'Standard route'}
-                              </span>
-                            </span>
-                            <span className="shrink-0 font-heist-mono text-sm tabular-nums">
-                              {displayedMs !== null ? formatDuration(displayedMs) : '—'}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            </div>
-          </div>
-
-
-          <section
-            id="leaderboard"
-            aria-labelledby="leaderboard-title"
-            className={`${panel} mt-6 scroll-mt-6 p-5 sm:p-7`}
-          >
-            <h2 id="leaderboard-title" className="font-heist-display text-2xl font-semibold uppercase">
-              Leaderboard
-            </h2>
-            <p className="mt-2 text-sm text-heist-muted">
-              Top 10 players · best standard escape per player · penalties included.
-            </p>
-            {leaderboard.length === 0 ? (
-              <p className="mt-5 text-heist-muted">No ranked escapes yet.</p>
-            ) : (
-              <div className="mt-5 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <caption className="sr-only">Fastest standard escapes by official time</caption>
-                  <thead className="border-b border-heist-edge text-heist-muted">
-                    <tr>
-                      <th scope="col" className="py-3 pr-4">Rank</th>
-                      <th scope="col" className="py-3 pr-4">Player</th>
-                      <th scope="col" className="py-3 text-right">Official time</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-heist-edge">
-                    {leaderboard.map((entry) => (
-                      <tr
-                        key={entry.playerId}
-                        className={entry.playerId === session.playerId ? 'bg-heist-bg text-heist-yellow' : ''}
-                      >
-                        <td className="py-3 pr-4 font-heist-mono">#{entry.rank}</td>
-                        <th scope="row" className="max-w-48 py-3 pr-4 wrap-anywhere">
-                          {entry.displayName}
-                          {entry.playerId === session.playerId && (
-                            <span className="ml-2 text-xs text-heist-muted">(you)</span>
-                          )}
-                        </th>
-                        <td className="py-3 text-right font-heist-mono whitespace-nowrap tabular-nums">
-                          {formatDuration(entry.officialMs)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-heist-muted xl:pr-12">
-            <p>Signed in as {session.displayName}</p>
-            <form action="/api/auth/logout" method="post">
-              <Button
-                type="submit"
-                variant="ghost"
-                className="cursor-pointer gap-4 text-heist-muted hover:bg-heist-panel hover:text-heist-cream"
-              >
-                Sign out
-                <LogOut aria-hidden="true" className="size-[19px]" />
-              </Button>
-            </form>
-          </footer>
-        </main>
-      </div>
-    </div>
+        </div>
+      </section>
+    </main>
   );
 }
